@@ -127,9 +127,13 @@ If the smoother gap came from the smoother reading tomorrow's return regardless 
 | Real market | 1 | 0.68 | | 0.47 |
 | Real days drawn i.i.d. with replacement | 200 | -0.0005 (standard error 0.0004) | -0.010 to 0.007 | 0.0000 |
 | Simulated from the two-state model fitted to the market | 100 | 0.33 (standard error 0.006) | 0.22 to 0.43 | 0.26 |
-| i.i.d. Normal, the market's mean and volatility | 20 | see below | | |
+| i.i.d. Normal, the market's mean and volatility | 20 (12 never in the market, so no gap) | 0.51 (standard error 0.31) on the 8 that trade | -0.25 to 1.87 | 0.32 |
+| Fitted model, both states given the market's mean (persistent volatility only) | 50 | 0.093 (standard error 0.007) | 0.004 to 0.171 | 0.069 |
+| Fitted model, both states given the market's volatility (persistent mean only) | 20 (10 never in the market) | -0.28 (standard error 0.31) on the 10 that trade | -1.77 to 0.90 | -0.26 |
 
-Drawing real days in random order keeps the fat tails and removes volatility clustering. On those series the fitted turbulent state lasts about one day (it stays with probability 0.18), the labels track each day's own size, and the smoothed and filtered labels earn the same: the gap is zero to three decimals. So on fat-tailed returns with no persistence the smoother leaks nothing, and the 0.68 on the market needs the persistence in its volatility.
+Drawing real days in random order keeps the fat tails and removes volatility clustering. On those series the fitted turbulent state lasts about one day (it stays with probability 0.18), the labels track each day's own size, and the smoothed and filtered labels earn nearly the same: the gap averages -0.0005 and runs from -0.020 to 0.017 across the 200 replicates. That fit has no persistence, so the smoothed and filtered labels are close to identical by construction, and this placebo cannot tell "the leak needs persistence" from "there is no leak". The two rows below it were added for that reason.
+
+The persistent nulls keep the fitted model's switching and remove one difference between its states. With volatility regimes and the same expected return in both states, the smoother still gains 0.093 (positive in 47 of 50 replicates), and 0.069 when trading a day later. That is look-ahead with no mean regime to find: the smoothed label knows whether tomorrow is a volatile day and steps aside. It is about a seventh of the market's 0.68 and under a third of the 0.33 from the full fitted model, so most of the gap on simulated regimes comes from the turbulent state's lower mean. With equal volatilities and only the small difference in means left, the model is not identified, as on Normal data: half the fits never hold the market, two did not converge, and the gap on the rest swings from -2.17 to 1.47 with no consistent sign.
 
 The control with real regimes gives 0.33, about half of the market's 0.68, with no replicate above 0.55. The market has more for the smoother to exploit than the two-state model that was fitted to it, so the model's own simulations understate the gap.
 
@@ -137,7 +141,7 @@ The Normal placebo is a warning about unidentified fits. With no structure at al
 
 ![Smoother gap on placebo series, on simulated regimes and on the market](results/placebo.png)
 
-`uv run python scripts/placebo.py` reruns it on the downloaded market file in about seven minutes in one process (`--fast` in seconds). Tables: `results/placebo.csv` and `results/placebo_summary.csv`.
+`uv run python scripts/placebo.py` reruns it on the downloaded market file in about seven minutes in one process (`--fast` in seconds). Tables: `results/placebo.csv` and `results/placebo_summary.csv`. `--persistent` runs the two persistent nulls in about four minutes into `results/placebo_persistent*.csv`.
 
 ## Checks on the fits
 

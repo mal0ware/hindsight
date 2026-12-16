@@ -57,3 +57,18 @@ def test_summary_skips_replicates_that_never_hold_the_market() -> None:
     assert row["replicates_never_in_market"] == 1
     assert abs(row["gap_smoother_mean"]) < 1e-12
     assert row["gap_smoother_share_above_zero"] == 0.5
+
+
+def test_persistent_nulls_remove_one_difference_between_states() -> None:
+    y, _ = simulate(_regimes(), 20000, np.random.default_rng(5))
+    same_mean = placebo.draw("hmm_equal_mean", y, _regimes(), np.random.default_rng(6))
+    same_vol = placebo.draw("hmm_equal_vol", y, _regimes(), np.random.default_rng(7))
+    # equal volatility: no fat tails left, kurtosis near the Normal value of 3
+    z = (same_vol - same_vol.mean()) / same_vol.std()
+    assert abs(float(np.mean(z**4)) - 3.0) < 0.2
+    # equal means: volatility still clusters, so squared returns stay autocorrelated
+    sq = same_mean**2 - np.mean(same_mean**2)
+    assert float(np.mean(sq[1:] * sq[:-1]) / np.mean(sq * sq)) > 0.1
+    # the fit on it finds the persistent volatility state
+    res = placebo.smoother_gap(same_mean, 500, max_iter=5000)
+    assert res.p_stay_turbulent > 0.8

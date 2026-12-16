@@ -11,13 +11,22 @@ trades on. Three kinds of series are drawn, all as long as the real one:
 * ``hmm``: paths simulated from the two-state model fitted to the real market,
   as a positive control that does have regimes.
 
+Two more were added after review, because the fitted model on ``iid_resample``
+does not persist, so its smoothed and filtered labels agree by construction.
+Both keep persistent states and remove one way of exploiting them:
+
+* ``hmm_equal_mean``: the fitted model with both means set to the market's mean.
+  Volatility regimes persist; the expected return is the same in both states.
+* ``hmm_equal_vol``: the fitted model with both volatilities set to the market's
+  standard deviation. Only the (small) difference in means is left.
+
 Only the full-sample fit is needed for the smoother gap, so the past-only
 refits of the main experiment are not run here.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -29,6 +38,9 @@ from hindsight.strategy import positions, sharpe_ratio, strategy_returns
 FloatArray = NDArray[np.float64]
 
 KINDS = ("iid_resample", "iid_normal", "hmm")
+#: persistent states with no exploitable difference in one moment (added after review)
+PERSISTENT_KINDS = ("hmm_equal_mean", "hmm_equal_vol")
+ALL_KINDS = KINDS + PERSISTENT_KINDS
 
 
 @dataclass(frozen=True)
@@ -90,6 +102,14 @@ def draw(kind: str, y: FloatArray, fitted: GaussianMS, rng: np.random.Generator)
     if kind == "hmm":
         out, _ = simulate(fitted, n, rng)
         return np.asarray(out, dtype=np.float64)
+    if kind == "hmm_equal_mean":
+        same = replace(fitted, mu=np.full(fitted.k, float(y.mean())))
+        out, _ = simulate(same, n, rng)
+        return np.asarray(out, dtype=np.float64)
+    if kind == "hmm_equal_vol":
+        same = replace(fitted, sigma=np.full(fitted.k, float(y.std(ddof=1))))
+        out, _ = simulate(same, n, rng)
+        return np.asarray(out, dtype=np.float64)
     raise ValueError(f"unknown kind {kind!r}")
 
 
@@ -105,9 +125,11 @@ def run(
     real = smoother_gap(y, first, max_iter)
     fitted = fit_em(y, k=2, max_iter=max_iter).params
     rows = [{"kind": "real", "rep": 0, **_row(real)}]
-    for kind in KINDS:
-        for rep in range(reps.get(kind, 0)):
-            rng = np.random.default_rng([seed, KINDS.index(kind), rep])
+    for kind in ALL_KINDS:
+        if kind not in reps:
+            continue
+        for rep in range(reps[kind]):
+            rng = np.random.default_rng([seed, ALL_KINDS.index(kind), rep])
             res = smoother_gap(draw(kind, y, fitted, rng), first, max_iter)
             rows.append({"kind": kind, "rep": rep, **_row(res)})
         if log:

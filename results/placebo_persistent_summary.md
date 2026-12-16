@@ -1,0 +1,5 @@
+| kind | replicates | replicates_never_in_market | gap_smoother_mean | gap_smoother_se | gap_smoother_p05 | gap_smoother_p95 | gap_smoother_share_above_zero | gap_smoother_one_day_later_mean | gap_smoother_one_day_later_se | gap_smoother_one_day_later_p05 | gap_smoother_one_day_later_p95 | gap_smoother_one_day_later_share_above_zero | sharpe_smoothed_mean | sharpe_filtered_mean | sharpe_buy_and_hold_mean | p_stay_turbulent_median | em_not_converged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| real | 1 | 0 | 0.6764 |  | 0.6764 | 0.6764 | 1.0000 | 0.4728 |  | 0.4728 | 0.4728 | 1.0000 | 1.2385 | 0.5621 | 0.5169 | 0.9572 | 0 |
+| hmm_equal_mean | 50 | 0 | 0.0927 | 0.0074 | 0.0037 | 0.1706 | 0.9400 | 0.0690 | 0.0078 | -0.0056 | 0.1649 | 0.9200 | 0.6624 | 0.5697 | 0.4523 | 0.9573 | 0 |
+| hmm_equal_vol | 20 | 10 | -0.2834 | 0.3148 | -1.7707 | 0.8992 | 0.6000 | -0.2643 | 0.2913 | -1.6294 | 0.8997 | 0.5000 | -0.1344 | 0.1490 | 0.4133 | 0.9912 | 2 |

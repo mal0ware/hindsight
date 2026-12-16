@@ -2,6 +2,7 @@
 
     uv run python scripts/placebo.py            # writes results/placebo*.csv/.md and a figure
     uv run python scripts/placebo.py --fast     # a few replicates, into results_fast/
+    uv run python scripts/placebo.py --persistent   # the two persistent-state nulls
 
 Uses the market file already downloaded by scripts/fetch_data.py and makes no
 network requests. One process. Seeds are fixed.
@@ -27,6 +28,8 @@ from reproduce import write_table
 ROOT = Path(__file__).resolve().parents[1]
 FULL_REPS = {"iid_resample": 200, "iid_normal": 20, "hmm": 100}
 FAST_REPS = {"iid_resample": 4, "iid_normal": 2, "hmm": 2}
+PERSISTENT_REPS = {"hmm_equal_mean": 50, "hmm_equal_vol": 20}
+FAST_PERSISTENT_REPS = {"hmm_equal_mean": 2, "hmm_equal_vol": 2}
 
 
 def figure(table: pd.DataFrame, path: Path) -> None:
@@ -59,6 +62,11 @@ def figure(table: pd.DataFrame, path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--fast", action="store_true")
+    parser.add_argument(
+        "--persistent",
+        action="store_true",
+        help="run only the two persistent-state nulls, into placebo_persistent*",
+    )
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args()
@@ -71,12 +79,16 @@ def main() -> None:
     ends = ex.refit_dates(pd.DatetimeIndex(returns.index), config.burn_in_years, config.refit)
     first = int(ends[0]) + 1
     started = time.perf_counter()
-    table = placebo.run(
-        y, first, FAST_REPS if args.fast else FULL_REPS, config.seed, config.max_iter, log=True
-    )
-    write_table(table, out / "placebo")
-    write_table(placebo.summary(table), out / "placebo_summary")
-    figure(table, out / "placebo.png")
+    if args.persistent:
+        reps = FAST_PERSISTENT_REPS if args.fast else PERSISTENT_REPS
+    else:
+        reps = FAST_REPS if args.fast else FULL_REPS
+    table = placebo.run(y, first, reps, config.seed, config.max_iter, log=True)
+    name = "placebo_persistent" if args.persistent else "placebo"
+    write_table(table, out / name)
+    write_table(placebo.summary(table), out / f"{name}_summary")
+    if not args.persistent:
+        figure(table, out / "placebo.png")
     print(
         f"done in {time.perf_counter() - started:.0f} s, {len(table)} rows, scored from day {first}"
     )
