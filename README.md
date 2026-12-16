@@ -118,6 +118,27 @@ Windows of 35 daily returns, starting 7 days apart, clustered into two groups by
 
 Labelling a day by every window that contains it is how the paper colours a price path. Those windows run up to 34 days past the day, and that is where the 1.24 comes from. With a trailing window the method scores about the same as buy and hold, whichever centroids it uses.
 
+### Placebo: series with no regimes (added 2026-12-16)
+
+If the smoother gap came from the smoother reading tomorrow's return regardless of any regime, it would also appear on returns that have no regimes. I ran the two-state model, full-sample fit only, on series as long as the market's, scored on the same 23,337 days, and compared the smoothed labels with the filtered ones. The parameter gap needs the past-only refits and is not part of this check.
+
+| Series | Replicates | Smoother gap: mean | 5% to 95% of replicates | Gap one day later: mean |
+| --- | --- | --- | --- | --- |
+| Real market | 1 | 0.68 | | 0.47 |
+| Real days drawn i.i.d. with replacement | 200 | -0.0005 (standard error 0.0004) | -0.010 to 0.007 | 0.0000 |
+| Simulated from the two-state model fitted to the market | 100 | 0.33 (standard error 0.006) | 0.22 to 0.43 | 0.26 |
+| i.i.d. Normal, the market's mean and volatility | 20 | see below | | |
+
+Drawing real days in random order keeps the fat tails and removes volatility clustering. On those series the fitted turbulent state lasts about one day (it stays with probability 0.18), the labels track each day's own size, and the smoothed and filtered labels earn the same: the gap is zero to three decimals. So on fat-tailed returns with no persistence the smoother leaks nothing, and the 0.68 on the market needs the persistence in its volatility.
+
+The control with real regimes gives 0.33, about half of the market's 0.68, with no replicate above 0.55. The market has more for the smoother to exploit than the two-state model that was fitted to it, so the model's own simulations understate the gap.
+
+The Normal placebo is a warning about unidentified fits. With no structure at all, EM still found a state that persists with probability above 0.9 in 17 of the 20 series, often next to a near-empty calm state. In 12 the labels never held the market, so there is no Sharpe ratio to compare. Two fits did not converge in 20,000 iterations. In the other 8 the gap ran from -0.28 to 1.91, and the two largest (1.80 and 1.91, one of them from a fit that did not converge) came from fits whose two states have almost the same volatility (ratios 1.07 and 1.02). Such states differ by their mean, so the smoother is labelling days by the sign of the coming returns, which is look-ahead of the plainest kind. A smoothed backtest on a fit like that can look excellent with nothing real underneath, and checking that the states differ in volatility, as the market fit's ratio of 3.1 does, is a cheap guard.
+
+![Smoother gap on placebo series, on simulated regimes and on the market](results/placebo.png)
+
+`uv run python scripts/placebo.py` reruns it on the downloaded market file in about seven minutes in one process (`--fast` in seconds). Tables: `results/placebo.csv` and `results/placebo_summary.csv`.
+
 ## Checks on the fits
 
 Every EM fit records whether it met its stopping rule, and the run stops with an error if one does not. All 1,083 fits behind the market result converged, the slowest in 58 iterations. All 45,486 fits in the cross-section and all 45,500 in the refitted bootstrap converged too (`results/em_convergence.csv`, `results/cross_section.csv`).
